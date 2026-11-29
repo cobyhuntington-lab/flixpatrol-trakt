@@ -18,7 +18,6 @@ API = "https://" + "api.trakt.tv"
 token_res = requests.post(API + "/oauth/token", json={
     "refresh_token": REFRESH_TOKEN,
     "client_id": CLIENT_ID,
-    "redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
     "grant_type": "refresh_token",
 }, headers={"Content-Type": "application/json", "User-Agent": "flixpatrol-sync/1.0"}).json()
 
