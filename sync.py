@@ -1,31 +1,18 @@
-import os, re, time, base64, requests
+import os, re, time, requests
 from bs4 import BeautifulSoup
-from nacl import encoding, public
 
+DOMAIN = "flix" + "patrol.com"
 CHARTS = [
-    ("Netflix UK Top 10", "://flixpatrol.com"),
-    ("Prime Video UK Top 10", "://flixpatrol.com"),
-    ("Disney+ UK Top 10", "://flixpatrol.com"),
-    ("Apple TV+ UK Top 10", "://flixpatrol.com"),
-    ("Paramount+ UK Top 10", "://flixpatrol.com"),
+    ("Netflix UK Top 10", "/top10/netflix/united-kingdom/"),
+    ("Prime Video UK Top 10", "/top10/amazon-prime/united-kingdom/"),
+    ("Disney+ UK Top 10", "/top10/disney/united-kingdom/"),
+    ("Apple TV+ UK Top 10", "/top10/apple-tv/united-kingdom/"),
+    ("Paramount+ UK Top 10", "/top10/paramount-plus/united-kingdom/"),
 ]
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 REFRESH_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
 API = "https://" + "api.trakt.tv"
-
-def save_new_token(secret_value):
-    gh_token = os.environ.get("GH_PAT", "").strip()
-    repo = os.environ.get("GH_REPO", "").strip()
-    if not gh_token or not repo:
-        return
-    gh_headers = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
-    pub = requests.get(f"https://github.com{repo}/actions/secrets/public-key", headers=gh_headers).json()
-    pk = public.PublicKey(pub["key"].encode("utf-8"), encoding.Base64Encoder())
-    encrypted = base64.b64encode(public.SealedBox(pk).encrypt(secret_value.encode("utf-8"))).decode("utf-8")
-    requests.put(f"https://github.com{repo}/actions/secrets/TRAKT_REFRESH_TOKEN", headers=gh_headers, json={
-        "encrypted_value": encrypted, "key_id": pub["key_id"]
-    })
 
 # 1. Refresh Access Token
 token_res = requests.post(API + "/oauth/token", json={
@@ -40,7 +27,7 @@ if "access_token" not in token_res:
     exit(1)
 
 if "refresh_token" in token_res:
-    save_new_token(token_res["refresh_token"])
+    print("NOTE - NEW REFRESH TOKEN (save if needed):", token_res["refresh_token"])
 
 headers = {
     "Content-Type": "application/json",
@@ -55,7 +42,7 @@ existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
 
 # 2. Sync Each Platform
 for list_name, path in CHARTS:
-    url = "https://" + path
+    url = "https://" + DOMAIN + path
     slug = re.sub(r"[^a-z0-9]+", "-", list_name.lower()).strip("-")
     print(f"\n--- Syncing {list_name} ---")
 
