@@ -2,12 +2,12 @@ import os, re, base64, requests
 
 # 2 Separate Lists (Movies + TV) for each major UK streaming platform (12 lists total)
 PLATFORMS = [
-    ("Netflix UK", "nfx"),
-    ("Prime Video UK", "amp"),
     ("Disney+ UK", "dnp"),
+    ("NOW UK", "now"),
     ("Apple TV+ UK", "atp"),
     ("Paramount+ UK", "pmp"),
-    ("NOW UK", "now"),
+    ("Netflix UK", "nfx"),
+    ("Prime Video UK", "amp"),
 ]
 
 CHARTS = []
