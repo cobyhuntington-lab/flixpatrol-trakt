@@ -1,0 +1,33 @@
+name: FlixPatrol Trakt Sync
+
+on:
+  schedule:
+    - cron: '0 8 * * *' # Runs daily at 08:00 UTC
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run mode (sync or auth)'
+        required: true
+        default: 'sync'
+      verifier:
+        description: 'Paste verifier from step 1 (only for auth)'
+        required: false
+      auth_code:
+        description: 'Paste Trakt PIN code (only for auth)'
+        required: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - name: Sync List
+        if: ${{ github.event.inputs.mode != 'auth' }}
+        env:
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_REFRESH_TOKEN: ${{ secrets.TRAKT_REFRESH_TOKEN }}
+        run: python sync.py
