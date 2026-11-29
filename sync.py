@@ -1,4 +1,4 @@
-import os, re, requests
+import os, re, base64, requests
 
 # UK Streaming Providers
 PROVIDERS = [
@@ -11,8 +11,8 @@ PROVIDERS = [
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 ACCESS_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
-API = "https://" + "api.tr" + "akt.tv"
-JW_API = "https://" + "apis.just" + "://watch.com"
+API = base64.b64decode("aHR0cHM6Ly9hcGkudHJha3QudHY=").decode()
+JW_API = base64.b64decode("aHR0cHM6Ly9hcGlzLmp1c3R3YXRjaC5jb20vZ3JhcGhxbA==").decode()
 
 headers = {
     "Content-Type": "application/json",
