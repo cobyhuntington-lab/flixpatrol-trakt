@@ -1,26 +1,36 @@
-import os, hashlib, base64, secrets, requests
+import os, time, requests
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
-REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
+headers = {"Content-Type": "application/json"}
 
-mode = os.environ.get("AUTH_STEP", "link")
+# 1. Request a Device Code
+res = requests.post("https://trakt.tv", json={"client_id": CLIENT_ID}, headers=headers).json()
 
-if mode == "link":
-    verifier = secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    print("=== COPY THIS VERIFIER ===")
-    print(verifier)
-    print("\n=== CLICK THIS LINK ===")
-    print(f"https://trakt.tv{CLIENT_ID}&redirect_uri={REDIRECT_URI}&code_challenge={challenge}&code_challenge_method=S256")
-else:
-    verifier = os.environ["VERIFIER"].strip()
-    code = os.environ["AUTH_CODE"].strip()
-    res = requests.post("https://trakt.tv", json={
-        "code": code,
-        "client_id": CLIENT_ID,
-        "redirect_uri": REDIRECT_URI,
-        "grant_type": "authorization_code",
-        "code_verifier": verifier,
-    }).json()
-    print("=== COPY THIS REFRESH TOKEN ===")
-    print(res.get("refresh_token", res))
+if "user_code" not in res:
+    print("Error:", res)
+    exit(1)
+
+print("=========================================")
+print("1. OPEN THIS PAGE:  https://trakt.tv")
+print(f"2. ENTER THIS CODE: {res['user_code']}")
+print("=========================================", flush=True)
+
+# 2. Poll Trakt for up to 5 minutes while you approve it on your phone
+device_code = res["device_code"]
+interval = res.get("interval", 5)
+
+for _ in range(60):
+    time.sleep(interval)
+    token_res = requests.post("https://trakt.tv", json={
+        "code": device_code,
+        "client_id": CLIENT_ID
+    }, headers=headers)
+    
+    if token_res.status_code == 200:
+        data = token_res.json()
+        print("\nSUCCESS! COPY THIS REFRESH TOKEN:")
+        print(data["refresh_token"])
+        break
+    elif token_res.status_code != 400:
+        print("Unexpected status:", token_res.status_code, token_res.text)
+        break
