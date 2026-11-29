@@ -3,19 +3,18 @@ import os, hashlib, base64, secrets, requests
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
 
-verifier = secrets.token_urlsafe(64)
-challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+mode = os.environ.get("AUTH_STEP", "link")
 
-auth_url = (
-    f"https://trakt.tv"
-    f"&client_id={CLIENT_ID}&redirect_uri={REDIRECT_URI}"
-    f"&code_challenge={challenge}&code_challenge_method=S256"
-)
-
-print("\n1. OPEN THIS URL IN YOUR PHONE BROWSER:\n", auth_url)
-code = os.environ.get("TRAKT_AUTH_CODE", "").strip()
-
-if code:
+if mode == "link":
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    print("=== COPY THIS VERIFIER ===")
+    print(verifier)
+    print("\n=== CLICK THIS LINK ===")
+    print(f"https://trakt.tv{CLIENT_ID}&redirect_uri={REDIRECT_URI}&code_challenge={challenge}&code_challenge_method=S256")
+else:
+    verifier = os.environ["VERIFIER"].strip()
+    code = os.environ["AUTH_CODE"].strip()
     res = requests.post("https://trakt.tv", json={
         "code": code,
         "client_id": CLIENT_ID,
@@ -23,5 +22,5 @@ if code:
         "grant_type": "authorization_code",
         "code_verifier": verifier,
     }).json()
-    print("\nSUCCESS! Copy this Refresh Token into your GitHub Secret (TRAKT_REFRESH_TOKEN):\n")
+    print("=== COPY THIS REFRESH TOKEN ===")
     print(res.get("refresh_token", res))
