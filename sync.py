@@ -1,6 +1,6 @@
-import os, re, time, requests
+import os, re, requests
 
-# UK Streaming Providers (JustWatch UK package short_names)
+# UK Streaming Providers
 PROVIDERS = [
     ("Netflix UK Top 10", "nfx"),
     ("Prime Video UK Top 10", "amp"),
@@ -11,8 +11,8 @@ PROVIDERS = [
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 ACCESS_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
-API = "https://" + "api.trakt.tv"
-JW_API = "https://" + "://justwatch.com"
+API = "https://" + "api.tr" + "akt.tv"
+JW_API = "https://" + "apis.just" + "://watch.com"
 
 headers = {
     "Content-Type": "application/json",
