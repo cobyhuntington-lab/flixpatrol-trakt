@@ -2,18 +2,18 @@ name: FlixPatrol Trakt Sync
 
 on:
   schedule:
-    - cron: '0 8 * * *' # Runs daily at 08:00 UTC
+    - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Run mode (sync or auth)'
+        description: 'Choose: link, exchange, or sync'
         required: true
         default: 'sync'
       verifier:
-        description: 'Paste verifier from step 1 (only for auth)'
+        description: 'Verifier string (for exchange step only)'
         required: false
       auth_code:
-        description: 'Paste Trakt PIN code (only for auth)'
+        description: 'Trakt PIN code (for exchange step only)'
         required: false
 
 jobs:
@@ -25,8 +25,25 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests beautifulsoup4
+
+      - name: Step 1 - Generate PKCE Link
+        if: ${{ github.event.inputs.mode == 'link' }}
+        env:
+          AUTH_STEP: link
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+        run: python auth_pkce.py
+
+      - name: Step 2 - Exchange PIN for Token
+        if: ${{ github.event.inputs.mode == 'exchange' }}
+        env:
+          AUTH_STEP: exchange
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          VERIFIER: ${{ github.event.inputs.verifier }}
+          AUTH_CODE: ${{ github.event.inputs.auth_code }}
+        run: python auth_pkce.py
+
       - name: Sync List
-        if: ${{ github.event.inputs.mode != 'auth' }}
+        if: ${{ github.event.inputs.mode == 'sync' || github.event_name == 'schedule' }}
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_REFRESH_TOKEN: ${{ secrets.TRAKT_REFRESH_TOKEN }}
