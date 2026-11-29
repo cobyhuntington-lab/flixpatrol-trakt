@@ -1,4 +1,4 @@
-import os, re, time, requests
+import os, re, time, requests, cloudscraper
 from bs4 import BeautifulSoup
 
 DOMAIN = "flix" + "patrol.com"
@@ -22,27 +22,31 @@ headers = {
     "User-Agent": "flixpatrol-sync/1.0",
 }
 
+scraper = cloudscraper.create_scraper(browser={"browser": "chrome", "platform": "windows", "mobile": False})
 
 user_lists = requests.get(API + "/users/me/lists", headers=headers).json()
 existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
 
-# 2. Sync Each Platform
 for list_name, path in CHARTS:
     url = "https://" + DOMAIN + path
     slug = re.sub(r"[^a-z0-9]+", "-", list_name.lower()).strip("-")
     print(f"\n--- Syncing {list_name} ---")
 
-    html = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}).text
-    soup = BeautifulSoup(html, "html.parser")
+    resp = scraper.get(url)
+    print(f"HTTP {resp.status_code} | Page length: {len(resp.text)}")
+    soup = BeautifulSoup(resp.text, "html.parser")
+
     titles = []
-    for a in soup.select("a[href^='/title/']"):
+    for a in soup.select("a[href*='/title/']"):
         name = a.get_text(strip=True)
-        if name and name not in titles:
+        if name and len(name) > 1 and name not in titles:
             titles.append(name)
 
     if not titles:
         print(f"No titles found for {list_name}.")
         continue
+
+    print(f"Found {len(titles)} titles:", titles[:6])
 
     if slug not in existing_slugs:
         create_res = requests.post(API + "/users/me/lists", headers=headers, json={
