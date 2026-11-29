@@ -1,17 +1,18 @@
 import os, time, requests
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
-headers = {"Content-Type": "application/json"}
+headers = {"Content-Type": "application/json", "User-Agent": "flixpatrol-sync/1.0"}
+BASE = "https://" + "api.trakt.tv/oauth/device"
 
 # 1. Request a Device Code
-res = requests.post("https://trakt.tv", json={"client_id": CLIENT_ID}, headers=headers).json()
+res = requests.post(BASE + "/code", json={"client_id": CLIENT_ID}, headers=headers).json()
 
 if "user_code" not in res:
     print("Error:", res)
     exit(1)
 
 print("=========================================")
-print("1. OPEN THIS PAGE:  https://trakt.tv")
+print("1. OPEN THIS PAGE:  trakt.tv/activate")
 print(f"2. ENTER THIS CODE: {res['user_code']}")
 print("=========================================", flush=True)
 
@@ -21,7 +22,7 @@ interval = res.get("interval", 5)
 
 for _ in range(60):
     time.sleep(interval)
-    token_res = requests.post("https://trakt.tv", json={
+    token_res = requests.post(BASE + "/token", json={
         "code": device_code,
         "client_id": CLIENT_ID
     }, headers=headers)
