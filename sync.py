@@ -14,20 +14,18 @@ CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 REFRESH_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
 API = "https://" + "api.trakt.tv"
 
-def update_gh_secret(secret_name, secret_value):
+def save_new_token(secret_value):
     gh_token = os.environ.get("GH_PAT", "").strip()
     repo = os.environ.get("GH_REPO", "").strip()
     if not gh_token or not repo:
-        print("Warning: GH_PAT not set; rotated refresh token was not saved automatically.")
         return
     gh_headers = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
     pub = requests.get(f"https://github.com{repo}/actions/secrets/public-key", headers=gh_headers).json()
     pk = public.PublicKey(pub["key"].encode("utf-8"), encoding.Base64Encoder())
     encrypted = base64.b64encode(public.SealedBox(pk).encrypt(secret_value.encode("utf-8"))).decode("utf-8")
-    r = requests.put(f"https://github.com{repo}/actions/secrets/{secret_name}", headers=gh_headers, json={
+    requests.put(f"https://github.com{repo}/actions/secrets/TRAKT_REFRESH_TOKEN", headers=gh_headers, json={
         "encrypted_value": encrypted, "key_id": pub["key_id"]
     })
-    print("Rotated refresh token saved to GitHub Secrets:", r.status_code)
 
 # 1. Refresh Access Token
 token_res = requests.post(API + "/oauth/token", json={
@@ -42,7 +40,7 @@ if "access_token" not in token_res:
     exit(1)
 
 if "refresh_token" in token_res:
-    update_gh_secret("TRAKT_REFRESH_TOKEN", token_res["refresh_token"])
+    save_new_token(token_res["refresh_token"])
 
 headers = {
     "Content-Type": "application/json",
@@ -55,7 +53,7 @@ headers = {
 user_lists = requests.get(API + "/users/me/lists", headers=headers).json()
 existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
 
-# 2. Loop Through Each Streaming Platform
+# 2. Sync Each Platform
 for list_name, path in CHARTS:
     url = "https://" + path
     slug = re.sub(r"[^a-z0-9]+", "-", list_name.lower()).strip("-")
