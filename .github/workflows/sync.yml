@@ -6,45 +6,34 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Choose: link, exchange, or sync'
+        description: 'Choose: link or sync'
         required: true
         default: 'sync'
-      verifier:
-        description: 'Verifier string (for exchange step only)'
-        required: false
-      auth_code:
-        description: 'Trakt PIN code (for exchange step only)'
-        required: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests beautifulsoup4
+      - run: pip install requests beautifulsoup4 pynacl
 
-      - name: Step 1 - Generate PKCE Link
+      - name: Step 1 - Device Auth
         if: ${{ github.event.inputs.mode == 'link' }}
         env:
-          AUTH_STEP: link
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: python auth_pkce.py
 
-      - name: Step 2 - Exchange PIN for Token
-        if: ${{ github.event.inputs.mode == 'exchange' }}
-        env:
-          AUTH_STEP: exchange
-          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-          VERIFIER: ${{ github.event.inputs.verifier }}
-          AUTH_CODE: ${{ github.event.inputs.auth_code }}
-        run: python auth_pkce.py
-
-      - name: Sync List
+      - name: Sync Lists
         if: ${{ github.event.inputs.mode == 'sync' || github.event_name == 'schedule' }}
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_REFRESH_TOKEN: ${{ secrets.TRAKT_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: python sync.py
