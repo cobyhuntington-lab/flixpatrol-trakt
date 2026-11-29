@@ -2,11 +2,12 @@ import os, re, base64, requests
 
 # UK Streaming Providers
 PROVIDERS = [
-    ("Netflix UK Top 10", "nfx"),
-    ("Prime Video UK Top 10", "amp"),
+    
     ("Disney+ UK Top 10", "dnp"),
     ("Apple TV+ UK Top 10", "atp"),
     ("Paramount+ UK Top 10", "pmp"),
+    ("Netflix UK Top 10", "nfx"),
+    ("Prime Video UK Top 10", "amp"),
 ]
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
