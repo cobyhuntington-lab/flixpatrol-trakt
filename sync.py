@@ -11,30 +11,17 @@ CHARTS = [
 ]
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
-REFRESH_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
+ACCESS_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
 API = "https://" + "api.trakt.tv"
-
-# 1. Refresh Access Token
-token_res = requests.post(API + "/oauth/token", json={
-    "refresh_token": REFRESH_TOKEN,
-    "client_id": CLIENT_ID,
-    "grant_type": "refresh_token",
-}, headers={"Content-Type": "application/json", "User-Agent": "flixpatrol-sync/1.0"}).json()
-
-if "access_token" not in token_res:
-    print("Auth error:", token_res)
-    exit(1)
-
-if "refresh_token" in token_res:
-    print("NOTE - NEW REFRESH TOKEN (save if needed):", token_res["refresh_token"])
 
 headers = {
     "Content-Type": "application/json",
-    "Authorization": f"Bearer {token_res['access_token']}",
+    "Authorization": f"Bearer {ACCESS_TOKEN}",
     "trakt-api-version": "2",
     "trakt-api-key": CLIENT_ID,
     "User-Agent": "flixpatrol-sync/1.0",
 }
+
 
 user_lists = requests.get(API + "/users/me/lists", headers=headers).json()
 existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
