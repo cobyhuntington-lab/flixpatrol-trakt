@@ -13,9 +13,6 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +20,7 @@ jobs:
           python-version: '3.11'
       - run: pip install requests beautifulsoup4 pynacl
 
-      - name: Step 1 - Device Auth
+      - name: Get Trakt Code
         if: ${{ github.event.inputs.mode == 'link' }}
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
@@ -34,6 +31,6 @@ jobs:
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_REFRESH_TOKEN: ${{ secrets.TRAKT_REFRESH_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
           GH_REPO: ${{ github.repository }}
         run: python sync.py
