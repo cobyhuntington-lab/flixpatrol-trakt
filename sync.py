@@ -1,14 +1,19 @@
 import os, re, base64, requests
 
-# UK Streaming Providers
-PROVIDERS = [
-    
-    ("Disney+ UK Top 10", "dnp"),
-    ("Apple TV+ UK Top 10", "atp"),
-    ("Paramount+ UK Top 10", "pmp"),
-    ("Netflix UK Top 10", "nfx"),
-    ("Prime Video UK Top 10", "amp"),
+# 2 Separate Lists (Movies + TV) for each major UK streaming platform (12 lists total)
+PLATFORMS = [
+    ("Netflix UK", "nfx"),
+    ("Prime Video UK", "amp"),
+    ("Disney+ UK", "dnp"),
+    ("Apple TV+ UK", "atp"),
+    ("Paramount+ UK", "pmp"),
+    ("NOW UK", "now"),
 ]
+
+CHARTS = []
+for platform_name, pkg in PLATFORMS:
+    CHARTS.append((f"{platform_name} Top 10 Movies", [pkg], "MOVIE"))
+    CHARTS.append((f"{platform_name} Top 10 TV", [pkg], "SHOW"))
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 ACCESS_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
@@ -34,7 +39,6 @@ query GetPopularTitles($country: Country!, $language: Language!, $first: Int!, $
         objectType
         content(country: $country, language: $language) {
           title
-          originalReleaseYear
           externalIds {
             imdbId
           }
@@ -45,7 +49,7 @@ query GetPopularTitles($country: Country!, $language: Language!, $first: Int!, $
 }
 """
 
-for list_name, pkg in PROVIDERS:
+for list_name, pkgs, media_type in CHARTS:
     slug = re.sub(r"[^a-z0-9]+", "-", list_name.lower()).strip("-")
     print(f"\n--- Syncing {list_name} ---")
 
@@ -54,8 +58,11 @@ for list_name, pkg in PROVIDERS:
         "variables": {
             "country": "GB",
             "language": "en",
-            "first": 15,
-            "popularTitlesFilter": {"packages": [pkg]},
+            "first": 10,
+            "popularTitlesFilter": {
+                "packages": pkgs,
+                "objectTypes": [media_type],
+            },
         },
     }
     res = requests.post(JW_API, json=payload, headers={"User-Agent": "Mozilla/5.0"}).json()
@@ -70,7 +77,7 @@ for list_name, pkg in PROVIDERS:
             "name": list_name, "privacy": "private"
         })
         if create_res.status_code not in (200, 201):
-            print(f"Could not create '{list_name}' (Free Trakt limit is 2 lists):", create_res.text)
+            print(f"Could not create '{list_name}':", create_res.text)
             continue
         existing_slugs.add(slug)
 
@@ -80,10 +87,10 @@ for list_name, pkg in PROVIDERS:
         content = node["content"]
         imdb_id = (content.get("externalIds") or {}).get("imdbId")
         title = content.get("title")
-        print(f"  - {title} ({node['objectType']})")
+        print(f"  - {title}")
 
         if imdb_id:
-            if node["objectType"] == "MOVIE":
+            if media_type == "MOVIE":
                 movies.append({"ids": {"imdb": imdb_id}})
             else:
                 shows.append({"ids": {"imdb": imdb_id}})
@@ -96,4 +103,4 @@ for list_name, pkg in PROVIDERS:
         requests.post(f"{API}/users/me/lists/{slug}/items/remove", headers=headers, json={"movies": old_movies, "shows": old_shows})
 
     requests.post(f"{API}/users/me/lists/{slug}/items", headers=headers, json={"movies": movies, "shows": shows})
-    print(f"Synced {len(movies)} movies and {len(shows)} shows to '{list_name}'.")
+    print(f"Synced {len(movies) + len(shows)} titles to '{list_name}'.")
