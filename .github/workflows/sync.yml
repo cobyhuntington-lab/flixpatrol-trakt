@@ -33,4 +33,5 @@ jobs:
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_REFRESH_TOKEN: ${{ secrets.TRAKT_REFRESH_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: python sync.py
