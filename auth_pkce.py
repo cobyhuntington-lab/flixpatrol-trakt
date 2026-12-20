@@ -27,8 +27,8 @@ for _ in range(60):
     
     if token_res.status_code == 200:
         data = token_res.json()
-        print("\nSUCCESS! COPY THIS 90-DAY ACCESS TOKEN:")
-        print(data["access_token"])
+        print("\nSUCCESS! COPY THIS REFRESH TOKEN INTO TRAKT_REFRESH_TOKEN:")
+        print(data["refresh_token"])
         break
     elif token_res.status_code != 400:
         print("Unexpected status:", token_res.status_code, token_res.text)
