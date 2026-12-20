@@ -1,4 +1,8 @@
-import os, re, base64, requests
+import base64
+import os
+import re
+import subprocess
+import requests
 
 # 2 Separate Lists (Movies + TV) for each major UK streaming platform (12 lists total)
 PLATFORMS = [
@@ -14,8 +18,6 @@ CHARTS = []
 for platform_name, pkg in PLATFORMS:
     CHARTS.append((f"{platform_name} Top 10 Movies", [pkg], "MOVIE"))
     CHARTS.append((f"{platform_name} Top 10 TV", [pkg], "SHOW"))
-
-import subprocess
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
 CLIENT_SECRET = os.environ["TRAKT_CLIENT_SECRET"].strip()
@@ -64,9 +66,6 @@ if not lists_res.ok:
     raise RuntimeError(f"Failed to fetch lists ({lists_res.status_code}): {lists_res.text}")
 
 user_lists = lists_res.json()
-existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
-
-user_lists = requests.get(API + "/users/me/lists", headers=headers).json()
 existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
 
 QUERY = """
