@@ -1,6 +1,7 @@
 import base64
 import os
 import re
+import subprocess
 import requests
 
 # 2 Separate Lists (Movies + TV) for each major UK streaming platform (12 lists total)
@@ -19,9 +20,38 @@ for platform_name, pkg in PLATFORMS:
     CHARTS.append((f"{platform_name} Top 10 TV", [pkg], "SHOW"))
 
 CLIENT_ID = os.environ["TRAKT_CLIENT_ID"].strip()
-ACCESS_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
+REFRESH_TOKEN = os.environ["TRAKT_REFRESH_TOKEN"].strip()
 API = base64.b64decode("aHR0cHM6Ly9hcGkudHJha3QudHY=").decode()
 JW_API = base64.b64decode("aHR0cHM6Ly9hcGlzLmp1c3R3YXRjaC5jb20vZ3JhcGhxbA==").decode()
+
+# 1. Exchange single-use refresh_token for a new access_token + refresh_token (PKCE)
+token_res = requests.post(
+    f"{API}/oauth/token",
+    json={
+        "refresh_token": REFRESH_TOKEN,
+        "client_id": CLIENT_ID,
+        "grant_type": "refresh_token",
+    },
+    headers={"Content-Type": "application/json", "User-Agent": "flixpatrol-sync/1.0"},
+)
+
+if not token_res.ok:
+    raise RuntimeError(
+        f"Token refresh failed ({token_res.status_code}): {token_res.text} — "
+        "Run the workflow with mode='link' and save the refresh_token to TRAKT_REFRESH_TOKEN."
+    )
+
+tokens = token_res.json()
+ACCESS_TOKEN = tokens["access_token"]
+NEW_REFRESH_TOKEN = tokens["refresh_token"]
+
+# 2. Save the new single-use refresh_token back to GitHub Secrets automatically
+if os.getenv("GH_PAT"):
+    subprocess.run(
+        ["gh", "secret", "set", "TRAKT_REFRESH_TOKEN", "--body", NEW_REFRESH_TOKEN],
+        env={**os.environ, "GH_TOKEN": os.environ["GH_PAT"]},
+        check=True,
+    )
 
 headers = {
     "Content-Type": "application/json",
@@ -33,10 +63,7 @@ headers = {
 
 lists_res = requests.get(f"{API}/users/me/lists", headers=headers)
 if not lists_res.ok:
-    raise RuntimeError(
-        f"Trakt API error ({lists_res.status_code}): {lists_res.text} — "
-        "Your token likely expired. Run the workflow with mode='link' to generate a new one."
-    )
+    raise RuntimeError(f"Trakt API error ({lists_res.status_code}): {lists_res.text}")
 
 user_lists = lists_res.json()
 existing_slugs = {lst["ids"]["slug"] for lst in user_lists}
